@@ -71,6 +71,7 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--accent);font-size:14
   <form id="f">
     <input id="q" placeholder="הקלד עיר או מקום (למשל: ירושלים, Eilat)" autocomplete="off">
     <button type="submit">הצג תחזית</button>
+    <button type="button" class="ghost" id="here">📍 המיקום שלי</button>
     <button type="button" class="ghost" id="def">נתניה · תל אביב · חולון</button>
   </form>
 </header>
@@ -331,11 +332,47 @@ async function show(locs){
   }
 }
 $("#f").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();
-  if(!q) return show(DEFAULTS);
+  if(!q) return startHere();
   $("#out").innerHTML='<div class="meta">מחפש…</div>';
   try{show([await geocode(q)])}catch(err){$("#out").innerHTML=`<div class="city err">${esc(err.message)}</div>`}};
 $("#def").onclick=()=>{$("#q").value="";show(DEFAULTS)};
-show(DEFAULTS);
+$("#here").onclick=()=>{$("#q").value="";startHere(true)};
+
+/* ---------- device location ---------- */
+function getPosition(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error("unsupported"));
+    navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:false,timeout:10000,maximumAge:600000});
+  });
+}
+async function placeName(lat,lon){
+  try{
+    const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=he`);
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    const name=j.city||j.locality||j.principalSubdivision||"";
+    const admin=[j.principalSubdivision&&j.principalSubdivision!==name?j.principalSubdivision:"",j.countryName].filter(Boolean).join(", ");
+    return {name:name||"המיקום שלי",admin};
+  }catch(e){return {name:"המיקום שלי",admin:""}}
+}
+async function startHere(explicit){
+  $("#out").innerHTML='<div class="meta">מאתר את המיקום שלך…</div>';
+  try{
+    const pos=await getPosition();
+    const {latitude:lat,longitude:lon}=pos.coords;
+    const n=await placeName(lat,lon);
+    show([{name:"📍 "+n.name,lat,lon,admin:n.admin||"לפי מיקום המכשיר"}]);
+  }catch(e){
+    show(DEFAULTS);
+    if(explicit||true){
+      const why=e&&e.code===1?"לא אישרת גישה למיקום":"לא הצלחתי לאתר את המיקום";
+      const note=document.createElement("div");note.className="meta";note.style.padding="0 4px";
+      note.textContent=why+" – מוצגות הערים ברירת המחדל. אפשר להקליד עיר בשדה החיפוש.";
+      $("#out").prepend(note);
+    }
+  }
+}
+startHere();
 </script>
 </body>
 </html>
