@@ -97,7 +97,7 @@ const MODELS=[
   {id:"icon_seamless",name:"ICON (גרמניה)"}
 ];
 const DAILY=["temperature_2m_max","temperature_2m_min","apparent_temperature_max","apparent_temperature_min",
- "relative_humidity_2m_max","relative_humidity_2m_min","precipitation_sum","precipitation_probability_max",
+ "relative_humidity_2m_max","relative_humidity_2m_min","precipitation_sum","snowfall_sum","precipitation_probability_max",
  "wind_speed_10m_max","wind_gusts_10m_max","wind_direction_10m_dominant","weather_code"];
 const IMS_URL="https://ims.gov.il/sites/default/files/ims_data/xml_files/isr_cities.xml";
 const IMS_HEB={"Elat":"אילת","Ashdod":"אשדוד","Beer Sheva":"באר שבע","Bet Shean":"בית שאן","Haifa":"חיפה","Tiberias":"טבריה","Jerusalem":"ירושלים","Lod":"לוד","Mizpe Ramon":"מצפה רמון","Nazareth":"נצרת","En Gedi":"עין גדי","Afula":"עפולה","Zefat":"צפת","Qazrin":"קצרין","Tel Aviv - Yafo":"תל אביב-יפו"};
@@ -205,12 +205,16 @@ function analyse(j){
       tmax:avg(all("temperature_2m_max")),tmin:avg(all("temperature_2m_min")),
       fmax:avg(all("apparent_temperature_max")),fmin:avg(all("apparent_temperature_min")),
       hmax:avg(all("relative_humidity_2m_max")),hmin:avg(all("relative_humidity_2m_min")),
+      snow:mx(all("snowfall_sum")),
       rain:avg(all("precipitation_sum")),rainLo:mn(all("precipitation_sum")),rainHi:mx(all("precipitation_sum")),
       pop:avg(all("precipitation_probability_max")),rate:mx(all("rate")),
       wind:avg(all("wind_speed_10m_max")),gust:mx(all("wind_gusts_10m_max")),
       wdir:avg(all("wind_direction_10m_dominant")),
       codes:all("weather_code").filter(v=>v!=null),
       tSpread:(mx(all("temperature_2m_max"))??0)-(mn(all("temperature_2m_max"))??0)};
+    const SNOWC=c=>(c>=71&&c<=77)||c===85||c===86;
+    x.snowModels=MODELS.filter(m=>(per[m.id].snowfall_sum||0)>=0.2||SNOWC(per[m.id].weather_code)).length;
+    x.hasSnow=x.snowModels>0;
     x.rainyModels=all("precipitation_sum").filter(v=>v!=null&&v>=1).length;
     x.code=x.codes.length?Math.max(...x.codes):0;
     /* thermal stress by apparent temperature */
@@ -240,6 +244,7 @@ function analyse(j){
   });
 }
 function kindOf(x){
+  if(x.hasSnow) return "snow";
   if(x.code>=95) return "storm";
   if(x.code>=71&&x.code<=77||x.code===85||x.code===86) return "snow";
   if((x.rain??0)>=1&&(x.pop??0)>=40) return (x.rain>=10?"heavyrain":"rain");
@@ -251,12 +256,13 @@ function kindOf(x){
 }
 function sentence(x){
   const p=[];
-  const sky={storm:"סוער עם סופות רעמים",snow:"קר עם שלג",heavyrain:"גשום, לעיתים בעוצמה",rain:"גשום",maybe:"מעונן עם סיכוי לגשם",fog:"ערפילי",cloud:"מעונן",partly:"מעונן חלקית",sun:"בהיר"}[x.kind];
+  const sky={storm:"סוער עם סופות רעמים",snow:"שלג",heavyrain:"גשום, לעיתים בעוצמה",rain:"גשום",maybe:"מעונן עם סיכוי לגשם",fog:"ערפילי",cloud:"מעונן",partly:"מעונן חלקית",sun:"בהיר"}[x.kind];
   p.push(sky);
   p.push(`${r0(x.tmin)}–${r0(x.tmax)}°, מורגש כמו ${r0(x.fmax)}°`);
   if(x.heat.lvl!=="ok") p.push(x.heat.t);
   if((x.hmax??0)>=85&&(x.tmax??0)>=26) p.push("לח ומעיק");
   else if((x.hmin??100)<=25) p.push("יבש מאוד");
+  if(x.hasSnow) p.push(`❄ שלג צפוי${(x.snow??0)>0?" (עד "+r1(x.snow)+" ס״מ)":""}${x.snowModels<3?" – לפי "+x.snowModels+" מתוך 3 מודלים":""}`);
   if((x.rain??0)>=0.5) p.push(`${r1(x.rainLo)}–${r1(x.rainHi)} מ״מ גשם (סיכוי ${r0(x.pop)}%)`);
   if(x.flood) p.push(x.flood.t);
   if(x.windLvl) p.push(`${x.windLvl.t} ${dirName(x.wdir)}, משבים עד ${r0(x.gust)} קמ״ש`);
@@ -291,6 +297,7 @@ function svgIcon(x){
 function badges(x){
   const b=[];
   b.push(`<span class="b ${x.heat.lvl}">${x.heat.t}</span>`);
+  if(x.hasSnow) b.push(`<span class="b bad">❄ שלג</span>`);
   if(x.flood) b.push(`<span class="b ${x.flood.lvl}">${x.flood.t}</span>`);
   if(x.windLvl) b.push(`<span class="b ${x.windLvl.lvl}">${x.windLvl.t}</span>`);
   return b.join("");
@@ -313,7 +320,7 @@ function imsBlock(ims,loc,date){
 }
 function modelTable(x){
   const rows=[["טמפ׳ מקס׳","temperature_2m_max","°",r0],["מורגש מקס׳","apparent_temperature_max","°",r0],["לחות מקס׳","relative_humidity_2m_max","%",r0],
-    ["גשם","precipitation_sum"," מ״מ",r1],["סיכוי לגשם","precipitation_probability_max","%",r0],["עוצמת גשם שעתית","rate"," מ״מ/ש",r1],["משבי רוח","wind_gusts_10m_max"," קמ״ש",r0]];
+    ["גשם","precipitation_sum"," מ״מ",r1],["שלג","snowfall_sum"," ס״מ",r1],["סיכוי לגשם","precipitation_probability_max","%",r0],["עוצמת גשם שעתית","rate"," מ״מ/ש",r1],["משבי רוח","wind_gusts_10m_max"," קמ״ש",r0]];
   return `<table><tr><th></th>${MODELS.map(m=>`<th>${m.name}</th>`).join("")}</tr>`+
    rows.map(([l,k,u,f])=>`<tr><td>${l}</td>${MODELS.map(m=>{const v=x.per[m.id][k];return `<td>${v==null?"–":f(v)+u}</td>`}).join("")}</tr>`).join("")+"</table>";
 }
