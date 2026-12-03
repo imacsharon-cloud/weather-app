@@ -26,6 +26,10 @@ button.ghost{background:var(--chip);color:var(--ink)}
 main{max-width:1100px;margin:auto;padding:8px 16px 40px}
 .city{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
 .city h2{margin:0;font-size:21px}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.now .big{font-size:30px;font-weight:700}
+.now .pill{padding:3px 10px;border-radius:999px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+.now .pill.wet{color:var(--rain);border-color:var(--rain);font-weight:700}
 .meta{color:var(--muted);font-size:13px;margin:2px 0 12px}
 .hero{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;border-radius:12px;padding:12px;background:var(--chip)}
 .hero .txt{font-size:16px}
@@ -121,6 +125,26 @@ async function geocode(q){
       return {name:x.name,lat:x.latitude,lon:x.longitude,admin:[x.admin1,x.country].filter(Boolean).join(", ")}}
   }
   throw new Error("לא מצאתי את המקום \""+q+"\"");
+}
+async function currentNow(loc){
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`+
+   `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,weather_code,wind_speed_10m,wind_gusts_10m&timezone=auto&wind_speed_unit=kmh`;
+  const r=await fetch(u); if(!r.ok) throw new Error(r.status);
+  return (await r.json()).current;
+}
+function nowBlock(n){
+  if(!n) return "";
+  const wetCodes=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
+  const mm=Math.max(n.precipitation||0,n.rain||0,n.showers||0);
+  const wet=mm>0||wetCodes.includes(n.weather_code);
+  const snow=[71,73,75,77,85,86].includes(n.weather_code);
+  const hhmm=(n.time||"").slice(11,16);
+  return `<div class="now"><span class="meta" style="margin:0">עכשיו${hhmm?" · "+esc(hhmm):""}</span>
+    <span class="big">${r0(n.temperature_2m)}°</span>
+    <span>מורגש כמו ${r0(n.apparent_temperature)}°</span>
+    <span>לחות ${r0(n.relative_humidity_2m)}%</span>
+    <span>רוח ${r0(n.wind_speed_10m)} קמ״ש</span>
+    <span class="pill${wet?" wet":""}">${snow?"יורד שלג כרגע":wet?"🌧 יורד גשם כרגע"+(mm>0?" ("+r1(mm)+" מ״מ)":""):"אין גשם כרגע"}</span></div>`;
 }
 async function forecast(loc){
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`+
@@ -297,7 +321,7 @@ function renderCity(box,loc,days,ims,sel=0){
   const x=days[sel];
   const agree={high:"המודלים מסכימים",mid:"הסכמה חלקית בין המודלים",low:"המודלים חלוקים"}[x.agree];
   box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="meta">${esc(loc.admin||"")}</div>
-   <div class="hero">${svgIcon(x)}<div class="txt"><b>${dayLabel(x.date,sel)}, ${shortDate(x.date)}</b><br>${esc(sentence(x))}
+   ${nowBlock(loc.now)}<div class="hero">${svgIcon(x)}<div class="txt"><b>${dayLabel(x.date,sel)}, ${shortDate(x.date)}</b><br>${esc(sentence(x))}
      <div class="meta" style="margin:6px 0 0">${agree}${x.agreeNote?" · "+esc(x.agreeNote):""}</div>
      ${imsBlock(ims,loc,x.date)}</div></div>
    <div class="days">${days.map((d,i)=>`<div class="day${i===sel?" sel":""}" data-i="${i}" tabindex="0" role="button">
@@ -319,13 +343,15 @@ async function show(locs){
       try{
         const days=analyse(await forecast(loc));
         renderCity(box,loc,days,null);
+        currentNow(loc).then(n=>{loc.now=n;const sel=+(box.querySelector(".day.sel")?.dataset.i||0);renderCity(box,loc,days,box._ims||null,sel)}).catch(()=>{});
         /* IMS is an optional extra: add it quietly when (if) it arrives */
         imsP.then(imsAll=>{
           if(!imsAll||imsAll.error) return;
           const near=imsAll.cities.map(c=>({...c,km:dist(loc.lat,loc.lon,c.lat,c.lon)})).sort((a,b)=>a.km-b.km)[0];
           if(!near||near.km>40) return;
           const sel=+(box.querySelector(".day.sel")?.dataset.i||0);
-          renderCity(box,loc,days,{near,stale:imsAll.stale,issued:imsAll.issued},sel);
+          box._ims={near,stale:imsAll.stale,issued:imsAll.issued};
+          renderCity(box,loc,days,box._ims,sel);
         });
       }catch(e){box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="err">${esc(e.message||e)}</div>`}
     })();
