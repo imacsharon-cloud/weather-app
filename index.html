@@ -4,52 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התחזית שלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
 :root{
-  --bg:#eef3f8; --card:#ffffff; --ink:#1b2733; --muted:#5d6b7a; --line:#d9e2ec;
-  --accent:#1f6feb; --sun:#f5a524; --cloud:#c9d3de; --rain:#3b82f6;
-  --ok:#1a7f37; --warn:#b26b00; --bad:#c62828; --chip:#eef2f6;
+  --bg:#e8f1f8; --card:#ffffff; --ink:#12263a; --muted:#546879; --line:#d3e0ea;
+  --accent:#1b64d8; --sun:#ffb627; --cloud:#c9d3de; --rain:#2f6fd0;
+  --ok:#17733a; --warn:#a85f00; --bad:#c0272d; --chip:#edf3f8;
+  --sky-top:#bfe3f7; --shadow:0 6px 24px rgba(18,38,58,.08);
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#0f1720;--card:#17212c;--ink:#e6edf3;--muted:#9aa7b4;--line:#283544;
-    --accent:#58a6ff;--cloud:#6b7a8a;--chip:#212d3a;--ok:#3fb950;--warn:#e3a008;--bad:#f85149}
+  :root{--bg:#0d1722;--card:#15222f;--ink:#e8f0f6;--muted:#9fb0bf;--line:#263648;
+    --accent:#6aaeff;--cloud:#6b7a8a;--chip:#1d2d3d;--ok:#4cc26a;--warn:#f0b03a;--bad:#ff6b66;
+    --sky-top:#17314a;--shadow:0 6px 24px rgba(0,0,0,.35);--rain:#6aaeff}
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;line-height:1.45}
-header{padding:20px 16px 8px;max-width:1100px;margin:auto}
-h1{margin:0 0 4px;font-size:26px}
+body{margin:0;background:linear-gradient(180deg,var(--sky-top) 0,var(--bg) 340px) no-repeat,var(--bg);color:var(--ink);
+  font-family:"Rubik","Heebo","Segoe UI",Arial,sans-serif;line-height:1.45;font-variant-numeric:tabular-nums}
+header{padding:26px 16px 8px;max-width:1100px;margin:auto}
+h1{margin:0 0 4px;font-size:30px;font-weight:700;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:14px}
 form{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-input{flex:1;min-width:200px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
-button{padding:11px 18px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-size:16px;cursor:pointer}
-button.ghost{background:var(--chip);color:var(--ink)}
+input{flex:1;min-width:200px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;box-shadow:var(--shadow)}
+button{padding:12px 18px;border-radius:14px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:500;cursor:pointer}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:hover{filter:brightness(1.06)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:1100px;margin:auto;padding:8px 16px 40px}
-.city{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
-.city h2{margin:0;font-size:21px}
-.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:10px}
-.now .big{font-size:30px;font-weight:700}
-.now .pill{padding:3px 10px;border-radius:999px;font-size:14px;background:var(--card);border:1px solid var(--line)}
-.now .pill.wet{color:var(--rain);border-color:var(--rain);font-weight:700}
+.city{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;margin:18px 0;box-shadow:var(--shadow)}
+.city h2{margin:2px 4px 0;font-size:22px;font-weight:700}
+.city>.meta{margin:0 4px 12px}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:color-mix(in srgb,var(--ink-h) 12%,transparent);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.now .big{font-size:34px;font-weight:700;line-height:1}
+.now .pill{padding:3px 12px;border-radius:999px;font-size:14px;background:color-mix(in srgb,var(--ink-h) 14%,transparent);border:1px solid color-mix(in srgb,var(--ink-h) 35%,transparent)}
+.now .pill.wet{background:#2f6fd0;color:#fff;border-color:#2f6fd0;font-weight:700}
 .meta{color:var(--muted);font-size:13px;margin:2px 0 12px}
-.hero{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;border-radius:12px;padding:12px;background:var(--chip)}
+/* the sky: the card's top panel takes its colour from the selected day's weather */
+.sky{border-radius:18px;padding:14px;color:var(--ink-h);--muted:color-mix(in srgb,var(--ink-h) 78%,transparent)}
+.sky.k-sun{--ink-h:#10304a;background:linear-gradient(160deg,#6fc3f2,#d9f0fc 70%,#fff3cf);--cloud:#fff;--rain:#2f6fd0}
+.sky.k-partly{--ink-h:#10304a;background:linear-gradient(160deg,#86c6ee,#e2f0f8);--cloud:#fff;--rain:#2f6fd0}
+.sky.k-maybe{--ink-h:#10304a;background:linear-gradient(160deg,#9bbdd6,#dde8f0);--cloud:#fff;--rain:#2f6fd0}
+.sky.k-fog{--ink-h:#1c2f40;background:linear-gradient(160deg,#c3cfd9,#eaeff3);--cloud:#fff;--rain:#2f6fd0}
+.sky.k-snow{--ink-h:#10304a;background:linear-gradient(160deg,#bcd6ea,#f6fafd);--cloud:#fff;--rain:#2f6fd0}
+.sky.k-cloud{--ink-h:#fff;background:linear-gradient(160deg,#42566b,#62758a);--cloud:#e4ecf3;--rain:#a8d0ff}
+.sky.k-rain{--ink-h:#fff;background:linear-gradient(160deg,#234775,#4a6d97);--cloud:#d5e1ee;--rain:#a8d0ff}
+.sky.k-heavyrain{--ink-h:#fff;background:linear-gradient(160deg,#182f55,#3d5f8a);--cloud:#c9d8e8;--rain:#a8d0ff}
+.sky.k-storm{--ink-h:#fff;background:linear-gradient(160deg,#211f44,#4a4a7c);--cloud:#cfd3ea;--rain:#a8d0ff}
+.hero{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center}
 .hero .txt{font-size:16px}
-.hero .txt b{font-size:18px}
-.days{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px}
-.day{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:pointer;background:var(--card);font-size:13px}
-.day.sel{outline:2px solid var(--accent)}
+.hero .head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:4px}
+.hero .deg{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.hero .lo{font-size:18px;opacity:.85}
+.hero .head b{font-size:18px;font-weight:500}
+.hero .meta{color:var(--muted)}
+.ims{margin-top:8px;font-size:13px;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;margin-top:14px;overflow-x:auto;padding:4px 2px 6px}
+.day{border:1px solid var(--line);border-top:5px solid var(--tc,var(--line));border-radius:14px;padding:8px;text-align:center;cursor:pointer;background:var(--card);font-size:13px;transition:transform .15s,box-shadow .15s}
+.day:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.day.sel{outline:3px solid var(--accent);outline-offset:1px}
 .day .dn{font-weight:700}
-.day .t{font-size:16px;font-weight:700;margin-top:2px}
+.day .t{font-size:18px;font-weight:700;margin-top:2px}
+.day .t small{font-weight:400;color:var(--muted);font-size:14px}
+.range{height:6px;border-radius:3px;background:var(--chip);margin:6px 4px 8px;overflow:hidden}
+.range i{display:block;height:100%;border-radius:3px}
+.rainbar{height:4px;border-radius:2px;background:var(--chip);margin:3px 4px 4px;overflow:hidden}
+.rainbar i{display:block;height:100%;background:var(--rain);border-radius:2px}
 .badges{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px}
-.b{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--chip)}
-.b.warn{color:var(--warn)} .b.bad{color:var(--bad)} .b.ok{color:var(--ok)}
+.b{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip)}
+.b.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.b.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.b.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
 th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:center}
 th:first-child,td:first-child{text-align:right}
-details{margin-top:10px} summary{cursor:pointer;color:var(--accent);font-size:14px}
-.ims{margin-top:8px;font-size:13px;color:var(--muted)}
+details{margin-top:12px} summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:500}
 .err{color:var(--bad)}
 .icon{width:100%;max-width:150px;height:auto;display:block;margin:auto}
 .day .icon{max-width:70px}
+@media (max-width:640px){.hero{grid-template-columns:1fr}.hero svg{max-width:120px}.hero .deg{font-size:54px}}
 /* animations */
 .sunrays{transform-origin:50px 50px;animation:spin 18s linear infinite}
 .cloudmove{animation:drift 6s ease-in-out infinite alternate}
@@ -65,7 +97,6 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--accent);font-size:14
 @keyframes flash{0%,88%,100%{opacity:0}90%,94%{opacity:1}}
 @keyframes pulse{from{transform:scaleY(.92)}to{transform:scaleY(1.04)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important}}
-@media (max-width:640px){.hero{grid-template-columns:1fr}.hero svg{max-width:120px}}
 </style>
 </head>
 <body>
@@ -325,17 +356,28 @@ function modelTable(x){
   return `<table><tr><th></th>${MODELS.map(m=>`<th>${m.name}</th>`).join("")}</tr>`+
    rows.map(([l,k,u,f])=>`<tr><td>${l}</td>${MODELS.map(m=>{const v=x.per[m.id][k];return `<td>${v==null?"–":f(v)+u}</td>`}).join("")}</tr>`).join("")+"</table>";
 }
+const TSTOPS=[[6,[61,123,224]],[13,[38,166,184]],[19,[108,191,90]],[25,[240,165,58]],[32,[228,81,47]]];
+function tcol(t){
+  if(t==null||isNaN(t)) return "#8899aa";
+  if(t<=TSTOPS[0][0]) return `rgb(${TSTOPS[0][1]})`;
+  for(let i=1;i<TSTOPS.length;i++){const [t1,c1]=TSTOPS[i],[t0,c0]=TSTOPS[i-1];
+    if(t<=t1){const f=(t-t0)/(t1-t0);return `rgb(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*f)).join(",")})`}}
+  return `rgb(${TSTOPS[TSTOPS.length-1][1]})`;
+}
 function renderCity(box,loc,days,ims,sel=0){
   const x=days[sel];
+  const wmin=Math.min(...days.map(d=>d.tmin)),wmax=Math.max(...days.map(d=>d.tmax)),wspan=Math.max(1,wmax-wmin);
   const agree={high:"המודלים מסכימים",mid:"הסכמה חלקית בין המודלים",low:"המודלים חלוקים"}[x.agree];
   box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="meta">${esc(loc.admin||"")}</div>
-   ${nowBlock(loc.now)}<div class="hero">${svgIcon(x)}<div class="txt"><b>${dayLabel(x.date,sel)}, ${shortDate(x.date)}</b><br>${esc(sentence(x))}
+   <div class="sky k-${x.kind}">${nowBlock(loc.now)}<div class="hero">${svgIcon(x)}<div class="txt"><div class="head"><span class="deg">${r0(x.tmax)}°</span><span class="lo">${r0(x.tmin)}° בלילה</span><b>${dayLabel(x.date,sel)}, ${shortDate(x.date)}</b></div>${esc(sentence(x))}
      <div class="meta" style="margin:6px 0 0">${agree}${x.agreeNote?" · "+esc(x.agreeNote):""}</div>
-     ${imsBlock(ims,loc,x.date)}</div></div>
-   <div class="days">${days.map((d,i)=>`<div class="day${i===sel?" sel":""}" data-i="${i}" tabindex="0" role="button">
+     ${imsBlock(ims,loc,x.date)}</div></div></div>
+   <div class="days">${days.map((d,i)=>`<div class="day${i===sel?" sel":""}" data-i="${i}" tabindex="0" role="button" style="--tc:${tcol(d.tmax)}">
      <div class="dn">${dayLabel(d.date,i)}</div><div class="meta" style="margin:0">${shortDate(d.date)}</div>${svgIcon(d)}
-     <div class="t">${r0(d.tmax)}° / ${r0(d.tmin)}°</div>
+     <div class="t">${r0(d.tmax)}° <small>${r0(d.tmin)}°</small></div>
+     <div class="range" aria-hidden="true"><i style="margin-inline-start:${(100*(d.tmin-wmin)/wspan).toFixed(1)}%;width:${Math.max(8,100*(d.tmax-d.tmin)/wspan).toFixed(1)}%;background:linear-gradient(to left,${tcol(d.tmin)},${tcol(d.tmax)})"></i></div>
      <div>💧 ${(d.rain??0)>=0.5?r1(d.rain)+" מ״מ":"—"} · ${r0(d.pop)}%</div>
+     <div class="rainbar" aria-hidden="true"><i style="width:${Math.min(100,100*(d.rain??0)/40).toFixed(0)}%"></i></div>
      <div>💨 ${r0(d.gust)} קמ״ש</div><div class="badges">${badges(d)}</div></div>`).join("")}</div>
    <details><summary>השוואה בין המודלים ליום הנבחר</summary>${modelTable(x)}</details>`;
   box.querySelectorAll(".day").forEach(el=>{const go=()=>renderCity(box,loc,days,ims,+el.dataset.i);
