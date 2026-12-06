@@ -79,6 +79,7 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--accent);font-size:14
     <button type="button" class="ghost" id="def">נתניה · תל אביב · חולון</button>
   </form>
 </header>
+<div id="upd" class="sub" style="max-width:1100px;margin:0 auto;padding:0 16px"></div>
 <main id="out"></main>
 <footer style="max-width:1100px;margin:auto;padding:0 16px 30px;font-size:12px;color:var(--muted)">
   מקורות: מודלים ECMWF, GFS ו-ICON דרך Open-Meteo. כשהשירות המטאורולוגי זמין, מוצגת גם התחזית שלו לעיר הקרובה.
@@ -340,30 +341,50 @@ function renderCity(box,loc,days,ims,sel=0){
   box.querySelectorAll(".day").forEach(el=>{const go=()=>renderCity(box,loc,days,ims,+el.dataset.i);
     el.onclick=go;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
 }
+let lastLoad=0;
+function stamp(){lastLoad=Date.now();const t=new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});const u=$("#upd");if(u)u.textContent="עודכן ב-"+t+" · מתרענן אוטומטית כל שעה"}
+function loadBox(box,loc,silent){
+  const imsP=loadIMS().catch(e=>({error:"אין גישה מהדפדפן"}));
+  const keepSel=()=>+(box.querySelector(".day.sel")?.dataset.i||0);
+  return (async()=>{
+    try{
+      const days=analyse(await forecast(loc));
+      const sel=silent?Math.min(keepSel(),days.length-1):0;
+      renderCity(box,loc,days,box._ims||null,sel);
+      stamp();
+      currentNow(loc).then(n=>{loc.now=n;renderCity(box,loc,days,box._ims||null,keepSel())}).catch(()=>{});
+      /* IMS is an optional extra: add it quietly when (if) it arrives */
+      imsP.then(imsAll=>{
+        if(!imsAll||imsAll.error) return;
+        const near=imsAll.cities.map(c=>({...c,km:dist(loc.lat,loc.lon,c.lat,c.lon)})).sort((a,b)=>a.km-b.km)[0];
+        if(!near||near.km>40) return;
+        box._ims={near,stale:imsAll.stale,issued:imsAll.issued};
+        renderCity(box,loc,days,box._ims,keepSel());
+      });
+    }catch(e){
+      if(!silent) box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="err">${esc(e.message||e)}</div>`;
+      /* silent refresh: keep what is on screen if the network hiccups */
+    }
+  })();
+}
 async function show(locs){
   const out=$("#out"); out.innerHTML="";
-  const imsP=loadIMS().catch(e=>({error:"אין גישה מהדפדפן"}));
   for(const loc of locs){
     const box=document.createElement("section"); box.className="city"; box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="meta">טוען תחזית…</div>`;
-    out.appendChild(box);
-    (async()=>{
-      try{
-        const days=analyse(await forecast(loc));
-        renderCity(box,loc,days,null);
-        currentNow(loc).then(n=>{loc.now=n;const sel=+(box.querySelector(".day.sel")?.dataset.i||0);renderCity(box,loc,days,box._ims||null,sel)}).catch(()=>{});
-        /* IMS is an optional extra: add it quietly when (if) it arrives */
-        imsP.then(imsAll=>{
-          if(!imsAll||imsAll.error) return;
-          const near=imsAll.cities.map(c=>({...c,km:dist(loc.lat,loc.lon,c.lat,c.lon)})).sort((a,b)=>a.km-b.km)[0];
-          if(!near||near.km>40) return;
-          const sel=+(box.querySelector(".day.sel")?.dataset.i||0);
-          box._ims={near,stale:imsAll.stale,issued:imsAll.issued};
-          renderCity(box,loc,days,box._ims,sel);
-        });
-      }catch(e){box.innerHTML=`<h2>${esc(loc.name)}</h2><div class="err">${esc(e.message||e)}</div>`}
-    })();
+    box._loc=loc; out.appendChild(box);
+    loadBox(box,loc,false);
   }
 }
+/* ---------- automatic refresh: every hour, and when the tab comes back after an hour ---------- */
+const HOUR=60*60*1000;
+let lastTry=0;
+function refreshAll(){
+  if(!lastLoad||document.hidden||Date.now()-lastTry<5*60*1000) return;
+  lastTry=Date.now(); /* a failed refresh is retried after 5 minutes, not hammered every minute */
+  document.querySelectorAll("#out .city").forEach(box=>{if(box._loc) loadBox(box,box._loc,true)});
+}
+setInterval(()=>{if(Date.now()-lastLoad>=HOUR-5000) refreshAll()},60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastLoad>=HOUR) refreshAll()});
 $("#f").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();
   if(!q) return startHere();
   $("#out").innerHTML='<div class="meta">מחפש…</div>';
